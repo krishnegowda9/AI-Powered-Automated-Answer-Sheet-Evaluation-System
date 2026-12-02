@@ -110,6 +110,16 @@ All evaluation test scripts are cleanly organized with standardized student name
 └─────────────────────────┘
 ```
 
+### Complete System Workflow (End to End)
+
+1. **Start the application**: Run `python run.py`. The application creates the SQLite tables and seeds the initial accounts and data when the database has not yet been initialized.
+2. **Set up faculty and access**: The administrator signs in, creates or manages teacher accounts, and allocates subjects to faculty. Student scripts can also be ingested from the admin console and distributed to allocated teachers.
+3. **Prepare a subject for evaluation**: An allocated teacher opens the subject dashboard and uploads the question paper and model-answer PDF. The application extracts their text for use as evaluation context.
+4. **Upload student answer scripts**: The teacher uploads one or more PDF scripts, or a ZIP archive of PDFs. The system extracts the PDFs, identifies student details from filenames where possible, stores the files under `data/uploads/`, and adds the scripts to the subject queue as pending.
+5. **Evaluate scripts**: The teacher evaluates an individual script or runs a batch for their allocated subject. The evaluation pipeline extracts the student's answer text, compares it with the subject's model answer and question context, builds the evaluation features, and calculates marks, percentage, grade, rubric details, and feedback.
+6. **Review results**: Evaluation records are saved in the SQLite database and the script status is updated. Teachers can review results and reports from their dashboard.
+7. **Look up a student result**: The student opens `/student/lookup`, enters their USN and subject, and completes the CAPTCHA. Once the script has been evaluated, the portal displays the score, grade, and feedback; a result scorecard can also be downloaded.
+
 ### Academic 7-Tier Grading Scale:
 
 | Grade | Percentage Range | Classification | Description |
