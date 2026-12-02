@@ -4,3 +4,5 @@ __pycache__/
 data/app.db
 data/uploads/
 .env
+
+venv/
