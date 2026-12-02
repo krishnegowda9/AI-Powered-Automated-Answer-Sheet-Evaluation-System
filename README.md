@@ -120,6 +120,52 @@ All evaluation test scripts are cleanly organized with standardized student name
 6. **Review results**: Evaluation records are saved in the SQLite database and the script status is updated. Teachers can review results and reports from their dashboard.
 7. **Look up a student result**: The student opens `/student/lookup`, enters their USN and subject, and completes the CAPTCHA. Once the script has been evaluated, the portal displays the score, grade, and feedback; a result scorecard can also be downloaded.
 
+```mermaid
+flowchart TD
+    A(["Start application"]) --> B[("Initialize database")]
+    B --> C["Admin signs in"]
+    C --> D["Manage teachers and allocate subjects"]
+    D --> E["Teacher signs in"]
+    E --> F{"Subject allocated?"}
+
+    F -- No --> G["Access denied"]
+    F -- Yes --> H["Upload question paper and model answer"]
+    H --> I["Upload student answer PDFs or ZIP"]
+    I --> J["Extract PDFs and identify student details"]
+    J --> K["Save scripts in the pending queue"]
+    D -. Optional: ingest scripts .-> K
+    K --> L["Teacher starts individual or batch evaluation"]
+    L --> M["Extract student answer text"]
+    M --> N["Compare answers and calculate evaluation features"]
+    N --> O["Calculate marks, grade, rubric, and feedback"]
+    O --> P["Save evaluation and mark script Evaluated"]
+    P --> Q["Teacher reviews results"]
+
+    P --> R["Student enters USN, subject, and CAPTCHA"]
+    R --> S{"Matching script found?"}
+    S -- No --> T["Show not-found message"]
+    S -- Yes --> U{"Evaluation complete?"}
+    U -- No --> V["Show pending status"]
+    U -- Yes --> W["Display score, grade, and feedback"]
+    W --> X["Download scorecard"]
+
+    classDef setup fill:#dbeafe,stroke:#2563eb,color:#172554,stroke-width:2px
+    classDef admin fill:#ede9fe,stroke:#7c3aed,color:#3b0764,stroke-width:2px
+    classDef teacher fill:#cffafe,stroke:#0891b2,color:#164e63,stroke-width:2px
+    classDef process fill:#fef3c7,stroke:#d97706,color:#78350f,stroke-width:2px
+    classDef storage fill:#dcfce7,stroke:#16a34a,color:#14532d,stroke-width:2px
+    classDef student fill:#fce7f3,stroke:#db2777,color:#831843,stroke-width:2px
+    classDef issue fill:#fee2e2,stroke:#dc2626,color:#7f1d1d,stroke-width:2px
+
+    class A,B setup
+    class C,D admin
+    class E,F,H,I,J,K,L,Q teacher
+    class M,N,O process
+    class P storage
+    class R,S,U,W,X student
+    class G,T,V issue
+```
+
 ### Academic 7-Tier Grading Scale:
 
 | Grade | Percentage Range | Classification | Description |
