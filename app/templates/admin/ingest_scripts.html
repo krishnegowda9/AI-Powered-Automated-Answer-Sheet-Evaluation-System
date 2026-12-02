@@ -1,0 +1,233 @@
+{% extends 'base.html' %}
+
+{% block title %}Ingest Student Scripts — AI Powered Automated AnswerSheet Evaluation System{% endblock %}
+
+{% block content %}
+<div class="dashboard-container" style="max-width: 1300px; margin: 0 auto; padding: 2rem 1.5rem;">
+  <!-- Header -->
+  <div class="dashboard-header"
+    style="margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <div class="hero-pill"
+        style="margin-bottom: 0.5rem; background: rgba(16, 185, 129, 0.12); color: #059669; border-color: rgba(16, 185, 129, 0.3);">
+        📥 Central Examination Repository • Answer Sheet Ingestion
+      </div>
+      <h1 class="dashboard-title"
+        style="font-size: 2rem; font-weight: 800; color: var(--text-main); margin: 0 0 0.5rem 0;">
+        Ingest Student Answer Scripts
+      </h1>
+      <p class="dashboard-subtitle" style="color: var(--text-muted); font-size: 0.95rem; margin: 0; max-width: 750px;">
+        Upload individual PDF scripts or a batch ZIP archive. The system automatically parses student names, USNs, and
+        extracts text content into the central database.
+      </p>
+    </div>
+    <div style="display: flex; gap: 0.5rem;">
+      <a href="{{ url_for('admin.dashboard') }}" class="btn-secondary"
+        style="padding: 0.55rem 1.1rem; font-size: 0.875rem; font-weight: 700; text-decoration: none;">
+        ← Admin Console
+      </a>
+    </div>
+  </div>
+
+  <!-- Upload Card -->
+  <div class="card"
+    style="background: var(--white); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm); margin-bottom: 2rem;">
+    <div class="card-header" style="margin-bottom: 1.25rem;">
+      <h2 class="card-title"
+        style="font-size: 1.25rem; font-weight: 700; color: var(--text-main); margin: 0 0 0.25rem 0;">
+        📤 Upload Answer Sheets to Central Database
+      </h2>
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0;">
+        Supported file formats: <code>.pdf</code>, <code>.zip</code> (containing PDFs). Once ingested, these scripts
+        will automatically appear on the authorized teacher's dashboard.
+      </p>
+    </div>
+
+    <form method="POST" action="{{ url_for('admin.ingest_scripts') }}" enctype="multipart/form-data">
+      <div
+        style="display: grid; grid-template-columns: minmax(280px, 1fr) minmax(320px, 1.5fr) auto; gap: 16px; align-items: end;">
+        <div class="form-group" style="margin-bottom: 0;">
+          <label class="form-label" for="subject_id"
+            style="font-weight: 600; font-size: 0.85rem; margin-bottom: 0.35rem; display: block;">Target Descriptive
+            Subject *</label>
+          <select id="subject_id" name="subject_id" class="form-select" required style="cursor: pointer;" onchange="updateFacultyForSubject(this.value)">
+            <option value="" disabled selected>-- Select Subject --</option>
+            {% for subject in subjects %}
+            <option value="{{ subject.id }}">{{ subject.code }} — {{ subject.name }}</option>
+            {% endfor %}
+          </select>
+          <div id="faculty_allocation_preview" style="font-size: 0.775rem; color: var(--text-muted); margin-top: 5px; font-weight: 600;">
+            Select a subject to view assigned faculty
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 0;">
+          <label class="form-label" for="files"
+            style="font-weight: 600; font-size: 0.85rem; margin-bottom: 0.35rem; display: block;">Select Answer Sheet
+            Files (PDF / ZIP) *</label>
+          <input type="file" id="files" name="files" class="form-input" multiple accept=".pdf,.zip" required
+            style="padding: 0.45rem;">
+        </div>
+
+        <div>
+          <button type="submit" class="btn-primary"
+            style="white-space: nowrap; padding: 0.65rem 1.25rem; font-weight: 700;">
+            🚀 Ingest Into Database
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Scripts Table Card -->
+  <div class="card"
+    style="background: var(--white); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+    <div class="card-header"
+      style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+      <div>
+        <h2 class="card-title"
+          style="font-size: 1.25rem; font-weight: 700; color: var(--text-main); margin: 0 0 0.25rem 0;">
+          📂 Centrally Ingested Answer Sheets ({{ scripts|length }})
+        </h2>
+        <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0;">
+          Indexed student scripts linked to descriptive subjects. Teachers can evaluate these without any manual file
+          uploads.
+        </p>
+      </div>
+    </div>
+
+    {% if grouped_scripts %}
+    <div style="display: flex; flex-direction: column; gap: 1.75rem;">
+      {% for subj, subj_scripts, fac_summary in grouped_scripts %}
+      <div
+        style="border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden; background: var(--white);">
+        <div
+          style="display: flex; justify-content: space-between; align-items: center; padding: 0.85rem 1.25rem; background: rgba(37, 99, 235, 0.06); border-bottom: 1px solid var(--border-color); flex-wrap: wrap; gap: 0.5rem;">
+          <div style="display: flex; align-items: center; gap: 0.6rem;">
+            <span style="font-size: 1.1rem;">📘</span>
+            <strong style="font-size: 1rem; color: var(--text-main);">{{ subj.code }} — {{ subj.name }}</strong>
+          </div>
+          <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+            {% if fac_summary %}
+              {% for fname, fcnt in fac_summary.items() %}
+                <span class="badge" style="background: rgba(16, 185, 129, 0.12); color: #059669; border: 1px solid rgba(16, 185, 129, 0.3); font-weight: 700; font-size: 0.775rem; text-transform: none;">
+                  {{ fname }}: <strong>{{ fcnt }}</strong>
+                </span>
+              {% endfor %}
+            {% endif %}
+            <span class="badge"
+              style="background: rgba(37, 99, 235, 0.12); color: var(--primary); font-weight: 700; font-size: 0.8rem;">
+              Total: {{ subj_scripts|length }} {{ 'Script' if subj_scripts|length == 1 else 'Scripts' }}
+            </span>
+          </div>
+        </div>
+
+        <div class="table-responsive" style="overflow-x: auto;">
+          <table class="data-table" style="margin: 0;">
+            <thead>
+              <tr>
+                <th>USN</th>
+                <th>Student Name</th>
+                <th>Subject</th>
+                <th>Faculty Name</th>
+                <th>File Name</th>
+                <th>Status</th>
+                <th>Uploaded Date</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for script in subj_scripts %}
+              <tr>
+                <td>
+                  <code class="usn-tag">{{ script.usn }}</code>
+                </td>
+                <td>
+                  <strong style="color: var(--text-main); font-size: 0.95rem;">{{ script.student_name }}</strong>
+                </td>
+                <td>
+                  <span class="badge"
+                    style="background: rgba(37, 99, 235, 0.1); color: var(--primary); text-transform:none; font-weight: 600;">
+                    {{ script.subject.name }}
+                  </span>
+                </td>
+                <td>
+                  {% if script.assigned_teacher %}
+                  <span class="badge"
+                    style="background: rgba(16, 185, 129, 0.12); color: #059669; border: 1px solid rgba(16, 185, 129, 0.3); font-weight: 700; font-size: 0.8rem; text-transform: none;">
+                    👨‍🏫 {{ script.assigned_teacher.name }}
+                  </span>
+                  {% else %}
+                  <span class="badge"
+                    style="background: rgba(107, 114, 128, 0.12); color: #6b7280; font-size: 0.775rem; text-transform: none;">
+                    Unassigned
+                  </span>
+                  {% endif %}
+                </td>
+                <td style="font-family: monospace; font-size: 0.8rem; color: var(--text-muted);">
+                  📄 {{ script.file_name }}
+                </td>
+                <td>
+                  {% if script.status == 'Evaluated' or script.status == 'COMPLETED' %}
+                  <span class="badge badge-completed">COMPLETED</span>
+                  {% elif script.status == 'PROCESSING' %}
+                  <span class="badge badge-processing">PROCESSING</span>
+                  {% else %}
+                  <span class="badge badge-queued">QUEUED</span>
+                  {% endif %}
+                </td>
+                <td style="font-size: 0.8rem; color: var(--text-muted);">
+                  {{ script.uploaded_at|to_ist if script.uploaded_at else '' }}
+                </td>
+                <td>
+                  <form method="POST" action="{{ url_for('admin.delete_script', script_id=script.id) }}"
+                    style="display:inline; margin: 0;">
+                    <button type="submit" class="btn-danger" style="padding: 0.3rem 0.65rem; font-size: 0.75rem;"
+                      onclick="return confirm('Remove this student answer script from database?');">
+                      Delete
+                    </button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div style="text-align: center; padding: 2.5rem 1rem; color: var(--text-muted);">
+      No student answer scripts have been ingested yet.
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+  const subjectFacultyData = {
+    {% for subject in subjects %}
+    "{{ subject.id }}": [
+      {% for alloc in subject.allocations %}
+      { id: "{{ alloc.teacher.id }}", name: "{{ alloc.teacher.name }}" },
+      {% endfor %}
+    ],
+    {% endfor %}
+  };
+
+  function updateFacultyForSubject(subjectId) {
+    const preview = document.getElementById('faculty_allocation_preview');
+    if (!preview) return;
+
+    const facultyList = subjectFacultyData[subjectId] || [];
+
+    if (facultyList.length === 0) {
+      preview.innerHTML = `⚠️ <span style="color: #ef4444;">No faculty allocated to this subject yet.</span>`;
+    } else if (facultyList.length === 1) {
+      preview.innerHTML = `👨‍🏫 Will be allocated to: <strong style="color: #059669;">${facultyList[0].name}</strong>`;
+    } else {
+      preview.innerHTML = `⚖️ Will be automatically divided equally between: <strong style="color: var(--primary);">${facultyList.map(f => f.name).join(' & ')}</strong>`;
+    }
+  }
+</script>
+{% endblock %}

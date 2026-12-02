@@ -1,0 +1,157 @@
+{% extends 'base.html' %}
+
+{% block title %}Subject Allocations — AI Powered Automated AnswerSheet Evaluation System{% endblock %}
+{% block page_title %}Faculty Subject Allocations (Access Isolation Engine){% endblock %}
+
+{% block content %}
+<div class="dashboard-container" style="max-width: 1300px; margin: 0 auto; padding: 2rem 1.5rem;">
+  <!-- Header -->
+  <div class="dashboard-header"
+    style="margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <div class="hero-pill"
+        style="margin-bottom: 0.5rem; background: rgba(124, 58, 237, 0.12); color: #7c3aed; border-color: rgba(124, 58, 237, 0.3);">
+        📌 Teacher Access Isolation & Course Allocation Engine
+      </div>
+      <h1 class="dashboard-title"
+        style="font-size: 2rem; font-weight: 800; color: var(--text-main); margin: 0 0 0.5rem 0;">
+        Faculty Subject Allocations
+      </h1>
+      <p class="dashboard-subtitle" style="color: var(--text-muted); font-size: 0.95rem; margin: 0; max-width: 750px;">
+        Authorize professors to evaluate specific descriptive subjects. Enforces strict teacher workload isolation so
+        faculty cannot access unauthorized papers.
+      </p>
+    </div>
+    <div style="display: flex; gap: 0.5rem;">
+      <a href="{{ url_for('admin.dashboard') }}" class="btn-secondary"
+        style="padding: 0.55rem 1.1rem; font-size: 0.875rem; font-weight: 700; text-decoration: none;">
+        ← Admin Console
+      </a>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: minmax(320px, 380px) 1fr; gap: 24px; align-items: start;">
+    <!-- Allocation Form Card -->
+    <div class="card"
+      style="background: var(--white); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm); height: fit-content;">
+      <div class="card-header"
+        style="margin-bottom: 1.25rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border-color);">
+        <h2 class="card-title" style="font-size: 1.2rem; font-weight: 700; color: var(--text-main); margin: 0;">📌 New
+          Subject Allocation</h2>
+        <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0.25rem 0 0 0;">Assign evaluation responsibility
+          to a faculty member</p>
+      </div>
+      <form method="POST" action="{{ url_for('admin.allocations') }}">
+        <input type="hidden" name="action" value="allocate">
+
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label" for="teacher_id"
+            style="font-weight: 600; font-size: 0.85rem; margin-bottom: 0.35rem; display: block;">Select Faculty Member
+            *</label>
+          <select id="teacher_id" name="teacher_id" class="form-select" required style="cursor: pointer;">
+            <option value="" disabled selected>-- Choose Professor --</option>
+            {% for teacher in teachers %}
+            <option value="{{ teacher.id }}">{{ teacher.name }} ({{ teacher.username }})</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label" for="subject_id"
+            style="font-weight: 600; font-size: 0.85rem; margin-bottom: 0.35rem; display: block;">Select Descriptive
+            Subject *</label>
+          <select id="subject_id" name="subject_id" class="form-select" required style="cursor: pointer;">
+            <option value="" disabled selected>-- Choose Subject --</option>
+            {% for subject in subjects %}
+            <option value="{{ subject.id }}">{{ subject.code }} — {{ subject.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label"
+            style="font-weight: 600; font-size: 0.85rem; margin-bottom: 0.35rem; display: block;">Academic Year</label>
+          <input type="text" name="academic_year" class="form-input" value="2026-2027">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1.25rem;">
+          <label class="form-label"
+            style="font-weight: 600; font-size: 0.85rem; margin-bottom: 0.35rem; display: block;">Semester /
+            Term</label>
+          <input type="text" name="semester" class="form-input" value="Sem 6">
+        </div>
+
+        <button type="submit" class="btn-primary"
+          style="width: 100%; padding: 0.65rem; font-size: 0.9rem; font-weight: 700;">
+          Authorize Allocation
+        </button>
+      </form>
+
+      <div
+        style="margin-top: 18px; padding: 12px; background: var(--bg-light); border: 1px dashed var(--border-color); border-radius: var(--radius-md); font-size: 0.8rem; color: var(--text-muted); line-height: 1.45;">
+        🔒 <strong>Access Isolation Guarantee:</strong> Faculty members can only view, evaluate, and inspect student
+        scripts for subjects specifically allocated to them here.
+      </div>
+    </div>
+
+    <!-- Allocations Table Card -->
+    <div class="card"
+      style="background: var(--white); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+      <div class="card-header"
+        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+        <div>
+          <h2 class="card-title" style="font-size: 1.25rem; font-weight: 700; color: var(--text-main); margin: 0;">📋
+            Active Faculty Allocations ({{ allocations|length }})</h2>
+          <p style="font-size: 0.825rem; color: var(--text-muted); margin: 0.25rem 0 0 0;">Authorized subject
+            evaluations across departments</p>
+        </div>
+      </div>
+
+      <div class="table-responsive" style="overflow-x: auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Faculty</th>
+              <th>Subject</th>
+              <th>Term</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for alloc in allocations %}
+            <tr>
+              <td>
+                <div style="font-weight: 700; color: var(--text-main);">{{ alloc.teacher.name }}</div>
+                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">{{ alloc.teacher.department
+                  }} &bull; <code class="usn-tag">{{ alloc.teacher.username }}</code></div>
+              </td>
+              <td>
+                <span class="badge"
+                  style="background: rgba(37, 99, 235, 0.1); color: var(--primary); font-size: 0.825rem; text-transform:none; border: 1px solid rgba(37, 99, 235, 0.25); font-weight: 700;">
+                  <strong>{{ alloc.subject.code }}</strong>: {{ alloc.subject.name }}
+                </span>
+              </td>
+              <td>
+                <div style="font-size: 0.85rem; font-weight: 600;">{{ alloc.semester }}</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">{{ alloc.academic_year }}</div>
+              </td>
+              <td>
+                <form method="POST" action="{{ url_for('admin.allocations') }}" style="display:inline; margin: 0;">
+                  <input type="hidden" name="action" value="remove">
+                  <input type="hidden" name="allocation_id" value="{{ alloc.id }}">
+                  <button type="submit" class="btn-danger"
+                    style="padding: 0.3rem 0.65rem; font-size: 0.75rem; border-radius: var(--radius-sm);"
+                    onclick="return confirm('Revoke this subject authorization?');">
+                    Revoke
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

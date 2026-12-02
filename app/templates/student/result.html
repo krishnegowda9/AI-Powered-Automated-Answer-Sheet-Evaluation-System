@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}Evaluation Result - {{ result.student_name }} ({{ result.usn }}){% endblock %}
+
+{% block content %}
+<div class="result-container">
+    <div class="result-card">
+        <!-- Result Header -->
+        <div class="result-header">
+            <div>
+                <div class="hero-pill" style="margin-bottom: 0.5rem;">📜 Official Evaluation Transcript</div>
+                <h1 class="result-title">{{ result.student_name }}</h1>
+            </div>
+            <div class="result-badge-wrap">
+                <div class="grade-circle grade-{{ result.grade | lower | replace('+', '-plus') }}">
+                    <span class="grade-letter">{{ result.grade }}</span>
+                    <span class="grade-caption">Grade</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Simplified Result Details -->
+        <div class="result-stats-grid">
+            <div class="result-stat-box">
+                <span class="result-stat-label">USN</span>
+                <div class="result-stat-val">
+                    <code style="font-size: 1.1rem; font-weight: 700; color: var(--primary);">{{ result.usn }}</code>
+                </div>
+            </div>
+
+            <div class="result-stat-box">
+                <span class="result-stat-label">Subject</span>
+                <div class="result-stat-val" style="font-size: 1rem; color: var(--text-main);">
+                    {{ result.subject }}
+                </div>
+            </div>
+
+            <div class="result-stat-box">
+                <span class="result-stat-label">Total Marks Awarded</span>
+                <div class="result-stat-val">
+                    <span class="score-highlight">{{ result.score }}</span>
+                    <span class="max-score">/ {{ result.maximum_marks }}</span>
+                </div>
+            </div>
+
+            <div class="result-stat-box">
+                <span class="result-stat-label">Percentage</span>
+                <div class="result-stat-val" style="color: var(--primary);">
+                    {{ result.percentage if result.percentage is not none else (((result.score / result.maximum_marks) *
+                    100)|round(1)) }}%
+                </div>
+            </div>
+
+            <div class="result-stat-box">
+                <span class="result-stat-label">Letter Grade</span>
+                <div class="result-stat-val" style="color: var(--primary);">
+                    {{ result.grade }}
+                </div>
+            </div>
+
+            <div class="result-stat-box">
+                <span class="result-stat-label">Evaluator</span>
+                <div class="result-stat-val" style="font-size: 1rem; color: var(--text-main);">
+                    👨‍🏫 {{ result.evaluator_name }}
+                </div>
+            </div>
+        </div>
+
+        <!-- Qualitative AI Evaluation Feedback Section -->
+        {% if result.feedback_sections or result.feedback %}
+        {% set fb = result.feedback_sections %}
+        <div class="feedback-container" style="margin-top: 1.75rem; background: var(--bg-card, #ffffff); border: 1px solid var(--border-color); border-radius: var(--radius-lg, 12px); padding: 1.5rem; box-shadow: var(--shadow-sm);">
+            <div class="feedback-header" style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1.1rem;">
+                <span class="feedback-icon" style="font-size: 1.25rem;">💬</span>
+                <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--text-main); margin: 0;">Qualitative AI Evaluation Feedback</h3>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 0.85rem;">
+                {% if fb and fb.strengths %}
+                <div style="background: rgba(16, 185, 129, 0.07); border-left: 4px solid #10b981; border-radius: 6px; padding: 0.85rem 1.1rem;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem; font-weight: 700; color: #047857; font-size: 0.875rem; margin-bottom: 0.25rem;">
+                        <span>✅</span> Key Strengths
+                    </div>
+                    <p style="margin: 0; color: var(--text-main); font-size: 0.9rem; line-height: 1.55;">
+                        {{ fb.strengths }}
+                    </p>
+                </div>
+                {% endif %}
+
+                {% if fb and fb.weaknesses and 'None noted' not in fb.weaknesses and 'No major deficiencies' not in fb.weaknesses and 'Exemplary' not in fb.weaknesses and (result.percentage if result.percentage is not none else 0) < 95.0 %}
+                <div style="background: rgba(245, 158, 11, 0.08); border-left: 4px solid #f59e0b; border-radius: 6px; padding: 0.85rem 1.1rem;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem; font-weight: 700; color: #b45309; font-size: 0.875rem; margin-bottom: 0.25rem;">
+                        <span>🎯</span> Areas for Improvement
+                    </div>
+                    <p style="margin: 0; color: var(--text-main); font-size: 0.9rem; line-height: 1.55;">
+                        {{ fb.weaknesses }}
+                    </p>
+                </div>
+                {% else %}
+                <div style="background: rgba(37, 99, 235, 0.06); border-left: 4px solid #2563eb; border-radius: 6px; padding: 0.85rem 1.1rem; display: flex; align-items: center; gap: 0.5rem;">
+                    <span>🌟</span>
+                    <span style="font-size: 0.875rem; color: #1d4ed8; font-weight: 600;">
+                        Areas for Improvement: Outstanding performance! All concepts and answers are well explained.
+                    </span>
+                </div>
+                {% endif %}
+
+                {% if fb and fb.recommendations %}
+                <div style="background: rgba(99, 102, 241, 0.07); border-left: 4px solid #6366f1; border-radius: 6px; padding: 0.85rem 1.1rem;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem; font-weight: 700; color: #4338ca; font-size: 0.875rem; margin-bottom: 0.25rem;">
+                        <span>📌</span> Recommendations
+                    </div>
+                    <p style="margin: 0; color: var(--text-main); font-size: 0.9rem; line-height: 1.55;">
+                        {{ fb.recommendations }}
+                    </p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Result Footer Actions -->
+        {% if result.script_id %}
+        <div class="result-actions">
+            <a href="{{ url_for('student.download_result', script_id=result.script_id) }}" class="btn-primary" style="background: linear-gradient(135deg, #10b981, #059669);">
+                📥 Download Result Sheet (PDF)
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

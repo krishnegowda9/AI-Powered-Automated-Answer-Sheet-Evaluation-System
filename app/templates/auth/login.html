@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}Administrator Console Login — AI Powered Automated AnswerSheet Evaluation System{% endblock %}
+
+{% block content %}
+<div class="auth-container" id="authContainer" data-has-username="{{ '1' if username else '0' }}">
+    <div class="auth-card">
+        <div class="auth-header">
+            <div class="auth-icon" style="background: rgba(220, 38, 38, 0.1); border-color: rgba(220, 38, 38, 0.25);">👑</div>
+            <h2 class="auth-title">Administrator Login</h2>
+            <p class="auth-subtitle">Sign in to manage faculty, subject allocations, and batch answer sheet repository</p>
+        </div>
+
+        <form action="{{ url_for('auth.login', role='admin', next=request.args.get('next')) }}" method="POST" class="auth-form" autocomplete="off">
+            <div class="form-group">
+                <label for="username" class="form-label">Username</label>
+                <input type="text" id="username" name="username" class="form-input" 
+                    placeholder="Enter username" 
+                    value="{{ username or '' }}" autocomplete="off" required autofocus>
+            </div>
+
+            <div class="form-group">
+                <label for="password" class="form-label">Password</label>
+                <input type="password" id="password" name="password" class="form-input" placeholder="Enter password" autocomplete="new-password" required>
+            </div>
+
+            <div class="form-group">
+                <label for="auth_key" class="form-label" style="display: flex; justify-content: space-between; align-items: center;">
+                    <span>Institutional Authorization Key</span>
+                    <span style="color: #dc2626; font-size: 0.75rem; font-weight: 600;">COE Master Key *</span>
+                </label>
+                <input type="password" id="auth_key" name="auth_key" class="form-input" 
+                    placeholder="Enter confidential COE master key" required autocomplete="off">
+                <small style="color: var(--text-muted); font-size: 0.75rem; display: block; margin-top: 4px;">
+                    Required: Controller of Examinations (COE) Master Security Token.
+                </small>
+            </div>
+
+            <button type="submit" class="btn-primary btn-block" style="background: linear-gradient(135deg, #dc2626, #b91c1c);">
+                Sign In to Administrator Console
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+window.addEventListener('pageshow', function() {
+    var container = document.getElementById('authContainer');
+    var hasUsername = container && container.getAttribute('data-has-username') === '1';
+    if (!hasUsername) {
+        var u = document.getElementById('username');
+        var p = document.getElementById('password');
+        if (u) u.value = '';
+        if (p) p.value = '';
+        setTimeout(function() { if (u) u.value = ''; if (p) p.value = ''; }, 60);
+        setTimeout(function() { if (u) u.value = ''; if (p) p.value = ''; }, 250);
+    }
+});
+</script>
+{% endblock %}

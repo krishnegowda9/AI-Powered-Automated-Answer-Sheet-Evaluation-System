@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+
+{% block title %}Evaluation Scorecard — {{ evaluation.student_script.usn }} | AI Powered Automated AnswerSheet Evaluation System{% endblock %}
+{% block page_title %}Official AI Evaluation Scorecard{% endblock %}
+
+{% block content %}
+
+<div style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+  <a href="{{ url_for('teacher.dashboard', subject_id=evaluation.subject_id) }}" class="btn btn-secondary btn-sm">
+    &larr; Back to Evaluation Center
+  </a>
+  <a href="{{ url_for('teacher.download_script', script_id=evaluation.student_script.id) }}" class="btn btn-primary btn-sm" style="display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font-weight: 700;">
+    <span>📥</span> Download Report (PDF)
+  </a>
+</div>
+
+<!-- Main Scorecard Card -->
+<div class="card" style="box-shadow: var(--shadow-lg); border-top: 6px solid var(--primary);">
+  <!-- Header Info -->
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--border-light);">
+    <div>
+      <div style="font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); font-weight: 700;">
+        Student Assessment Evaluation Report
+      </div>
+      <h2 style="font-size: 1.6rem; font-weight: 800; color: #1e293b; margin-top: 4px;">
+        USN: <code style="font-size: 1.5rem; color: var(--primary);">{{ evaluation.student_script.usn }}</code>
+      </h2>
+      <div style="display: flex; flex-wrap: wrap; gap: 16px; margin-top: 8px; font-size: 0.88rem; color: #475569;">
+        <div><strong>Course:</strong> {{ evaluation.subject.code }} — {{ evaluation.subject.name }}</div>
+        <div><strong>Evaluator:</strong> {{ evaluation.evaluator.name }}</div>
+      </div>
+    </div>
+
+    <!-- Score & Grade Presentation -->
+    <div style="text-align: right; display: flex; align-items: center; gap: 20px;">
+      <div>
+        <div style="font-size: 2.8rem; font-weight: 900; line-height: 1; color: var(--primary);">
+          {{ evaluation.score_obtained }}
+          <span style="font-size: 1.2rem; color: var(--text-muted); font-weight: 600;">/ {{ evaluation.max_marks }}</span>
+        </div>
+        <div style="font-size: 0.95rem; font-weight: 700; color: #475569; margin-top: 4px;">
+          {{ evaluation.percentage }}% Score
+        </div>
+      </div>
+      <div class="grade-pill grade-{{ evaluation.letter_grade.replace('+', '-plus') }}" style="width: 58px; height: 58px; font-size: 1.5rem;" title="7-Tier College Grade">
+        {{ evaluation.letter_grade }}
+      </div>
+    </div>
+  </div>
+
+  <!-- Evaluation Metadata Badge -->
+  <div style="margin-top: 14px; display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.8rem;">
+    <span class="badge" style="background: #f1f5f9; color: #475569;">
+      📅 Evaluated: {{ evaluation.evaluated_at|to_ist }}
+    </span>
+  </div>
+
+  <!-- AI Qualitative Feedback -->
+  {% set fb = evaluation.get_feedback_sections() %}
+  <div style="margin-top: 32px; background: var(--white); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 24px; box-shadow: var(--shadow-sm);">
+    <h3 style="font-size: 1.15rem; font-weight: 800; color: #1e293b; margin-bottom: 18px; display: flex; align-items: center; gap: 8px;">
+      <span>💡</span> AI Qualitative Evaluation Feedback & Recommendations
+    </h3>
+
+    <div style="display: flex; flex-direction: column; gap: 14px;">
+      {% if fb.strengths %}
+      <div style="background: rgba(16, 185, 129, 0.07); border-left: 4px solid #10b981; border-radius: 6px; padding: 14px 18px;">
+        <div style="display: flex; align-items: center; gap: 8px; font-weight: 700; color: #047857; font-size: 0.9rem; margin-bottom: 4px;">
+          <span>✅</span> Key Strengths
+        </div>
+        <p style="margin: 0; color: #1f2937; font-size: 0.92rem; line-height: 1.6;">
+          {{ fb.strengths }}
+        </p>
+      </div>
+      {% endif %}
+
+      {% if fb.weaknesses and 'None noted' not in fb.weaknesses and 'No major deficiencies' not in fb.weaknesses and 'Exemplary' not in fb.weaknesses and evaluation.percentage < 95.0 %}
+      <div style="background: rgba(245, 158, 11, 0.08); border-left: 4px solid #f59e0b; border-radius: 6px; padding: 14px 18px;">
+        <div style="display: flex; align-items: center; gap: 8px; font-weight: 700; color: #b45309; font-size: 0.9rem; margin-bottom: 4px;">
+          <span>🎯</span> Areas for Improvement
+        </div>
+        <p style="margin: 0; color: #1f2937; font-size: 0.92rem; line-height: 1.6;">
+          {{ fb.weaknesses }}
+        </p>
+      </div>
+      {% else %}
+      <div style="background: rgba(37, 99, 235, 0.06); border-left: 4px solid #2563eb; border-radius: 6px; padding: 12px 18px; display: flex; align-items: center; gap: 8px;">
+        <span>🌟</span>
+        <span style="font-size: 0.9rem; color: #1d4ed8; font-weight: 600;">
+          Areas for Improvement: Exemplary academic performance. No major conceptual or technical deficiencies observed.
+        </span>
+      </div>
+      {% endif %}
+
+      {% if fb.recommendations %}
+      <div style="background: rgba(99, 102, 241, 0.07); border-left: 4px solid #6366f1; border-radius: 6px; padding: 14px 18px;">
+        <div style="display: flex; align-items: center; gap: 8px; font-weight: 700; color: #4338ca; font-size: 0.9rem; margin-bottom: 4px;">
+          <span>📌</span> Recommendations
+        </div>
+        <p style="margin: 0; color: #1f2937; font-size: 0.92rem; line-height: 1.6;">
+          {{ fb.recommendations }}
+        </p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

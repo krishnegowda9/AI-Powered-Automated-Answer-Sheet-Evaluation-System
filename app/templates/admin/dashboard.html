@@ -1,0 +1,249 @@
+{% extends 'base.html' %}
+
+{% block title %}Administrator Dashboard — AI Powered Automated AnswerSheet Evaluation System{% endblock %}
+
+{% block content %}
+<div class="dashboard-container" style="max-width: 1300px; margin: 0 auto; padding: 2rem 1.5rem;">
+  <!-- Header -->
+  <div class="dashboard-header" style="margin-bottom: 2rem;">
+    <div>
+      <div class="hero-pill" style="margin-bottom: 0.5rem; background: rgba(220, 38, 38, 0.12); color: #dc2626; border-color: rgba(220, 38, 38, 0.3);">
+        👑 Administrator Workspace • System Governance
+      </div>
+      <h1 class="dashboard-title" style="font-size: 2rem; font-weight: 800; color: var(--text-main); margin: 0 0 0.5rem 0;">
+        Administrator Console
+      </h1>
+      <p class="dashboard-subtitle" style="color: var(--text-muted); font-size: 0.95rem; margin: 0; max-width: 750px;">
+        Central management of college faculty accounts, 7 core descriptive subjects, workload allocation matrix, and automated student answer script repository.
+      </p>
+    </div>
+  </div>
+
+  <!-- Metric Cards Row -->
+  <div class="stats-grid" style="margin-bottom: 2rem;">
+    <div class="stat-card">
+      <div class="stat-num" id="stat-faculty" style="color: #2563eb;">{{ total_faculty }}</div>
+      <div class="stat-label">Configured Faculty</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="stat-subjects" style="color: #7c3aed;">{{ total_subjects }}</div>
+      <div class="stat-label">Descriptive Subjects</div>
+    </div>
+    <div class="stat-card stat-completed">
+      <div class="stat-num" id="stat-scripts" style="color: var(--status-completed);">{{ total_scripts }}</div>
+      <div class="stat-label">Ingested Answer Scripts</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="stat-evaluations" style="color: var(--primary);">{{ total_evaluations }}</div>
+      <div class="stat-label">Evaluations Executed</div>
+    </div>
+  </div>
+
+  <!-- Quick Action Console Cards -->
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; margin-bottom: 2.5rem;">
+    <!-- Faculty Card -->
+    <div class="card" style="background: var(--white); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; justify-content: space-between;">
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+          <span style="font-size: 1.75rem;">👨‍🏫</span>
+          <span class="badge" style="background: rgba(37, 99, 235, 0.1); color: var(--primary); font-weight: 700;">{{ teachers|length }} Active</span>
+        </div>
+        <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.35rem;">Faculty Management</h3>
+        <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 1.25rem;">
+          Configure college professors, update account credentials, view workload, and activate/deactivate accounts.
+        </p>
+      </div>
+      <a href="{{ url_for('admin.faculty') }}" class="btn-primary" style="text-align: center; text-decoration: none; padding: 0.5rem; font-size: 0.875rem;">
+        Open Faculty Roster →
+      </a>
+    </div>
+
+    <!-- Allocations Card -->
+    <div class="card" style="background: var(--white); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; justify-content: space-between;">
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+          <span style="font-size: 1.75rem;">📌</span>
+          <span class="badge" style="background: rgba(124, 58, 237, 0.1); color: #7c3aed; font-weight: 700;">Isolation Protected</span>
+        </div>
+        <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.35rem;">Subject Allocations</h3>
+        <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 1.25rem;">
+          Assign professors to specific descriptive subjects. Enforces strict teacher access isolation so professors only evaluate their authorized classes.
+        </p>
+      </div>
+      <a href="{{ url_for('admin.allocations') }}" class="btn-primary" style="text-align: center; text-decoration: none; padding: 0.5rem; font-size: 0.875rem; background: linear-gradient(135deg, #7c3aed, #6d28d9);">
+        Manage Allocations →
+      </a>
+    </div>
+
+    <!-- Script Ingestion Card -->
+    <div class="card" style="background: var(--white); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; justify-content: space-between;">
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+          <span style="font-size: 1.75rem;">📥</span>
+          <span class="badge" style="background: rgba(16, 185, 129, 0.1); color: #059669; font-weight: 700;">Central DB Ingestion</span>
+        </div>
+        <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.35rem;">Ingest Student Scripts</h3>
+        <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 1.25rem;">
+          Batch-import student answer sheets (PDF / ZIP) with automated USN & student name parsing. Pre-loads papers into the teachers' dashboards.
+        </p>
+      </div>
+      <a href="{{ url_for('admin.ingest_scripts') }}" class="btn-primary" style="text-align: center; text-decoration: none; padding: 0.5rem; font-size: 0.875rem; background: linear-gradient(135deg, #10b981, #059669);">
+        Upload Answer Scripts →
+      </a>
+    </div>
+  </div>
+
+  <!-- Core Subjects Allocation & Script Matrix Table -->
+  <div class="card" style="background: var(--white); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm); margin-bottom: 2rem;">
+    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.25rem;">
+      <div>
+        <h2 class="card-title" style="font-size: 1.3rem; font-weight: 700; color: var(--text-main); margin: 0 0 0.25rem 0;">
+          📚 Core Descriptive Subjects & Workload Matrix
+        </h2>
+        <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0;">
+          Overview of the 7 examination subjects, assigned faculty members, and total student answer sheets stored in the database.
+        </p>
+      </div>
+      <a href="{{ url_for('admin.allocations') }}" class="btn-secondary" style="font-size: 0.8rem; padding: 0.4rem 0.8rem;">
+        + New Allocation
+      </a>
+    </div>
+
+    <div class="table-responsive" style="overflow-x: auto;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Course Code</th>
+            <th>Subject Name</th>
+            <th>Allocated Faculty Members</th>
+            <th>Ingested Scripts</th>
+            <th>Quick Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for subj in subjects %}
+          <tr>
+            <td>
+              <code class="usn-tag" style="font-size: 0.9rem; font-weight: 700; color: var(--primary);">{{ subj.code }}</code>
+            </td>
+            <td>
+              <strong style="font-size: 0.95rem; color: var(--text-main);">{{ subj.name }}</strong>
+            </td>
+            <td>
+              {% if subj.allocations %}
+                <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+                  {% for alloc in subj.allocations %}
+                    <span class="badge" style="background: rgba(37, 99, 235, 0.1); color: var(--primary); text-transform: none; border: 1px solid rgba(37, 99, 235, 0.2); font-weight: 600; font-size: 0.8rem;">
+                      👨‍🏫 {{ alloc.teacher.name }}
+                    </span>
+                  {% endfor %}
+                </div>
+              {% else %}
+                <span style="color: var(--text-muted); font-size: 0.8rem; font-style: italic;">No faculty allocated yet</span>
+              {% endif %}
+            </td>
+            <td>
+              <strong style="color: var(--primary); font-size: 1rem;">{{ subj.student_scripts|length }}</strong>
+              <span style="color: var(--text-muted); font-size: 0.8rem;">scripts</span>
+            </td>
+            <td>
+              <a href="{{ url_for('admin.ingest_scripts') }}" class="btn-secondary" style="font-size: 0.775rem; padding: 0.3rem 0.65rem; text-decoration: none;">
+                📥 Ingest More
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Recent Ingested Scripts Table -->
+  <div class="card" style="background: var(--white); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm); margin-bottom: 2rem;">
+    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+      <div>
+        <h2 class="card-title" style="font-size: 1.3rem; font-weight: 700; color: var(--text-main); margin: 0 0 0.25rem 0;">
+          📄 Recent Ingested Student Scripts in Database ({{ total_scripts }} Total)
+        </h2>
+        <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0;">
+          Answer sheets available across all 7 descriptive subjects.
+        </p>
+      </div>
+      <a href="{{ url_for('admin.ingest_scripts') }}" class="btn-secondary" style="font-size: 0.8rem; padding: 0.4rem 0.8rem;">
+        View Ingestion Portal
+      </a>
+    </div>
+
+    {% if recent_scripts %}
+      <div class="table-responsive" style="overflow-x: auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>USN</th>
+              <th>Student Name</th>
+              <th>Subject</th>
+              <th>Faculty Name</th>
+              <th>Evaluation Status</th>
+              <th>Score</th>
+              <th>Grade</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for sc in recent_scripts %}
+            <tr>
+              <td>
+                <code class="usn-tag">{{ sc.usn }}</code>
+              </td>
+              <td>
+                <strong style="color: var(--text-main); font-size: 0.925rem;">{{ sc.student_name }}</strong>
+              </td>
+              <td>
+                <span class="badge" style="background: rgba(37, 99, 235, 0.1); color: var(--primary); text-transform: none;">
+                  {{ sc.subject.name }}
+                </span>
+              </td>
+              <td>
+                {% if sc.assigned_teacher %}
+                  <span class="badge" style="background: rgba(16, 185, 129, 0.12); color: #059669; border: 1px solid rgba(16, 185, 129, 0.3); font-weight: 700; font-size: 0.8rem; text-transform: none;">
+                    👨‍🏫 {{ sc.assigned_teacher.name }}
+                  </span>
+                {% else %}
+                  <span class="badge" style="background: rgba(107, 114, 128, 0.12); color: #6b7280; font-size: 0.75rem; text-transform: none;">
+                    Unassigned
+                  </span>
+                {% endif %}
+              </td>
+              <td>
+                {% if sc.status == 'Evaluated' or sc.status == 'COMPLETED' %}
+                  <span class="badge badge-completed">COMPLETED</span>
+                {% else %}
+                  <span class="badge badge-queued">QUEUED</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if sc.score is not none %}
+                  <strong style="color: var(--primary);">{{ sc.score }}</strong> / {{ sc.maximum_marks or 50.0 }}
+                {% else %}
+                  <span style="color: var(--text-muted);">-</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if sc.grade %}
+                  <span class="badge" style="background: rgba(37, 99, 235, 0.12); color: var(--primary); font-weight: 800;">{{ sc.grade }}</span>
+                {% else %}
+                  <span style="color: var(--text-muted);">-</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state" style="text-align: center; padding: 2rem;">
+        <p style="color: var(--text-muted);">No student scripts found in the database. Use Ingest Scripts to upload answer sheets.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

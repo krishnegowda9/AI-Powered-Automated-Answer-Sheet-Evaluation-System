@@ -1,0 +1,773 @@
+{% extends "base.html" %}
+
+{% block title %}Teacher Portal Login — AI Powered Automated AnswerSheet Evaluation System{% endblock %}
+
+{% block content %}
+<div class="teacher-auth-wrapper">
+    <div class="teacher-auth-container">
+
+        <div class="teacher-auth-card">
+            <!-- Header Section -->
+            <div class="teacher-auth-header">
+                <div class="portal-badge">
+                    <span class="badge-dot"></span>
+                    <span>College Examination Evaluation Portal</span>
+                </div>
+                <div class="portal-icon-wrapper">
+                    <span class="portal-icon">👨‍🏫</span>
+                </div>
+                <h1 class="teacher-auth-title">Teacher Portal Login</h1>
+                <p class="teacher-auth-subtitle">
+                    Sign in to access your allocated subject answer sheet batches, run multi-level AI evaluations, and verify grading.
+                </p>
+            </div>
+
+            <!-- Login Form -->
+            <form action="{{ url_for('teacher.login', next=request.args.get('next')) }}" method="POST" class="auth-form" id="teacherLoginForm" autocomplete="off">
+                <div class="form-group">
+                    <label for="teacherUsername" class="form-label">
+                        <span>Teacher Username</span>
+                        <span class="required-indicator">*</span>
+                    </label>
+                    <div class="input-icon-group">
+                        <span class="input-icon">👤</span>
+                        <input type="text" 
+                               id="teacherUsername" 
+                               name="username" 
+                               class="form-input custom-input" 
+                               placeholder="Enter username" 
+                               value="{{ username or '' }}" 
+                               required 
+                               autofocus 
+                               autocomplete="off">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <div class="label-row">
+                        <label for="teacherPassword" class="form-label">
+                            <span>Password</span>
+                            <span class="required-indicator">*</span>
+                        </label>
+                    </div>
+                    <div class="input-icon-group">
+                        <span class="input-icon">🔒</span>
+                        <input type="password" 
+                               id="teacherPassword" 
+                               name="password" 
+                               class="form-input custom-input" 
+                               placeholder="Enter password" 
+                               required 
+                               autocomplete="new-password">
+                        <button type="button" 
+                                class="toggle-password-btn" 
+                                id="togglePasswordBtn" 
+                                title="Show / hide password" 
+                                aria-label="Toggle password visibility">
+                            👁️
+                        </button>
+                    </div>
+                    <div id="passwordSettedHint" style="display: none; align-items: center; gap: 6px; margin-top: 6px; font-size: 0.78rem; font-weight: 700; color: #10b981; background: rgba(16, 185, 129, 0.1); padding: 5px 9px; border-radius: 6px; border: 1px solid rgba(16, 185, 129, 0.25);">
+                        <span style="font-size: 0.9rem;">✓</span>
+                        <span id="passwordSettedHintText">Password Set &mdash; Enter individual password issued by Admin</span>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-primary teacher-submit-btn" id="teacherSubmitBtn" style="margin-top: 1.25rem;">
+                    <span class="btn-text">Sign In to Teacher Dashboard</span>
+                    <span class="btn-arrow">→</span>
+                </button>
+            </form>
+
+            <!-- Configured Faculty Roster (Names & Usernames only, no passwords) -->
+            <div class="quick-roster-box">
+                <div class="roster-header">
+                    <div class="roster-header-left">
+                        <span class="roster-badge-icon">👨‍🏫</span>
+                        <div>
+                            <h3 class="roster-heading">Faculty Members &amp; Usernames</h3>
+                            <p class="roster-subtext">Click your name below to select your username, then enter your individual password issued by the Administrator:</p>
+                        </div>
+                    </div>
+                    <span class="faculty-count-pill">{{ teachers|length if teachers else 10 }} Faculty</span>
+                </div>
+
+                <div class="faculty-chips-grid">
+                    {% if teachers %}
+                        {% for teacher in teachers %}
+                            {% set initials = teacher.name.replace('Prof. ', '').split(' ') %}
+                            {% set first_init = initials[0][0] if initials|length > 0 else 'P' %}
+                            {% set alloc_names = [] %}
+                            {% for a in teacher.allocations %}
+                                {% set _ = alloc_names.append(a.subject.name) %}
+                            {% endfor %}
+                            <div class="faculty-card-chip js-faculty-chip" 
+                                 data-username="{{ teacher.username }}"
+                                 data-name="{{ teacher.name }}"
+                                 data-pwd-set="{{ 'true' if teacher.password_set_by_admin else 'false' }}"
+                                 onclick="selectFaculty('{{ teacher.username }}', '{{ teacher.name }}', {{ 'true' if teacher.password_set_by_admin else 'false' }}, this)"
+                                 title="Click to select {{ teacher.name }} (@{{ teacher.username }})">
+                                <div class="faculty-chip-avatar">
+                                    {{ first_init }}
+                                </div>
+                                <div class="faculty-chip-info">
+                                    <div class="faculty-chip-name">{{ teacher.name }}</div>
+                                    <div class="faculty-chip-user">@{{ teacher.username }}</div>
+                                    <div class="faculty-chip-sub">
+                                        {% if alloc_names %}
+                                            {{ alloc_names|join(', ') }}
+                                        {% else %}
+                                            {{ teacher.department }}
+                                        {% endif %}
+                                    </div>
+                                    {% if teacher.password_set_by_admin %}
+                                    <div class="faculty-chip-pwd-status" style="margin-top: 5px;">
+                                        <span style="display: inline-flex; align-items: center; gap: 4px; font-size: 0.72rem; font-weight: 700; color: #10b981; background: rgba(16, 185, 129, 0.12); padding: 2px 7px; border-radius: 9999px; border: 1px solid rgba(16, 185, 129, 0.3);">
+                                            <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #10b981;"></span>
+                                            Password Set
+                                        </span>
+                                    </div>
+                                    {% else %}
+                                    <div class="faculty-chip-pwd-status" style="margin-top: 5px;">
+                                        <span style="display: inline-flex; align-items: center; gap: 4px; font-size: 0.72rem; font-weight: 600; color: var(--text-muted); background: rgba(100, 116, 139, 0.1); padding: 2px 7px; border-radius: 9999px; border: 1px solid rgba(100, 116, 139, 0.2);">
+                                            Password Pending
+                                        </span>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                <span class="faculty-chip-check">✓</span>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Access Isolation Assurance Banner -->
+            <div class="isolation-notice-banner">
+                <div class="notice-icon">🛡️</div>
+                <div class="notice-text">
+                    <strong>Zero-Trust Subject Access Isolation:</strong>
+                    Teachers are authorized to evaluate and grade only their designated subjects as assigned by the Examination Controller.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Dedicated Styling for Teacher Login Page -->
+<style>
+.teacher-auth-wrapper {
+    min-height: calc(100vh - 180px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2.5rem 1.25rem;
+    background: radial-gradient(circle at 50% 10%, rgba(37, 99, 235, 0.08) 0%, transparent 60%);
+}
+
+.teacher-auth-container {
+    width: 100%;
+    max-width: 680px;
+    animation: teacherFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes teacherFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Role Selector Tabs */
+.auth-role-tabs {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+    background: var(--card-bg, #ffffff);
+    padding: 0.4rem;
+    border-radius: var(--radius-full, 9999px);
+    border: 1px solid var(--border-color, #e2e8f0);
+    box-shadow: var(--shadow-sm);
+}
+
+.role-tab {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.6rem 0.85rem;
+    border-radius: var(--radius-full, 9999px);
+    font-size: 0.875rem;
+    font-weight: 700;
+    text-decoration: none;
+    color: var(--text-muted, #64748b);
+    transition: var(--transition, all 0.25s ease);
+}
+
+.role-tab:hover {
+    color: var(--primary, #1e40af);
+    background: var(--bg-light, #f8fafc);
+}
+
+.role-tab.active {
+    background: linear-gradient(135deg, var(--primary, #1e40af), var(--primary-light, #3b82f6));
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(30, 64, 175, 0.28);
+}
+
+/* Teacher Auth Card */
+.teacher-auth-card {
+    background: var(--card-bg, #ffffff);
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: var(--radius-lg, 16px);
+    padding: 2.5rem;
+    box-shadow: var(--shadow-xl, 0 20px 30px -10px rgba(15, 23, 42, 0.12));
+    position: relative;
+    overflow: hidden;
+}
+
+.teacher-auth-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #1e40af, #3b82f6, #60a5fa);
+}
+
+/* Header */
+.teacher-auth-header {
+    text-align: center;
+    margin-bottom: 2rem;
+}
+
+.portal-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.3rem 0.85rem;
+    border-radius: 9999px;
+    background: rgba(37, 99, 235, 0.08);
+    border: 1px solid rgba(37, 99, 235, 0.2);
+    color: var(--primary, #1e40af);
+    font-size: 0.775rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+}
+
+.badge-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #2563eb;
+    box-shadow: 0 0 8px #2563eb;
+}
+
+.portal-icon-wrapper {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 0.75rem auto;
+    border-radius: 16px;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.12), rgba(30, 64, 175, 0.2));
+    border: 1px solid rgba(37, 99, 235, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.portal-icon {
+    font-size: 2.2rem;
+}
+
+.teacher-auth-title {
+    font-size: 1.85rem;
+    font-weight: 800;
+    color: var(--text-main, #0f172a);
+    margin-bottom: 0.45rem;
+    letter-spacing: -0.02em;
+}
+
+.teacher-auth-subtitle {
+    font-size: 0.925rem;
+    color: var(--text-muted, #64748b);
+    max-width: 480px;
+    margin: 0 auto;
+    line-height: 1.5;
+}
+
+/* Form Styles */
+.form-group {
+    margin-bottom: 1.25rem;
+    text-align: left;
+}
+
+.form-label {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--text-main, #0f172a);
+    margin-bottom: 0.45rem;
+}
+
+.required-indicator {
+    color: #dc2626;
+    font-weight: 700;
+}
+
+.label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.45rem;
+}
+
+
+.input-icon-group {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.input-icon {
+    position: absolute;
+    left: 1rem;
+    font-size: 1rem;
+    color: var(--text-muted, #64748b);
+    pointer-events: none;
+    z-index: 2;
+}
+
+.custom-input {
+    width: 100%;
+    padding: 0.8rem 1rem 0.8rem 2.75rem;
+    font-size: 0.95rem;
+    border: 1.5px solid var(--border-color, #e2e8f0);
+    border-radius: var(--radius-md, 12px);
+    background-color: var(--card-bg, #ffffff);
+    color: var(--text-main, #0f172a);
+    transition: var(--transition, all 0.25s ease);
+    box-sizing: border-box;
+}
+
+.custom-input:focus {
+    outline: none;
+    border-color: var(--primary, #1e40af);
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
+    background-color: var(--card-bg, #ffffff);
+}
+
+.toggle-password-btn {
+    position: absolute;
+    right: 0.85rem;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 1.1rem;
+    padding: 0.3rem;
+    border-radius: 6px;
+    line-height: 1;
+    color: var(--text-muted, #64748b);
+    transition: var(--transition, all 0.25s ease);
+}
+
+.toggle-password-btn:hover {
+    color: var(--text-main, #0f172a);
+    background: var(--bg-light, #f8fafc);
+}
+
+.form-action-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.35rem;
+    font-size: 0.85rem;
+}
+
+.remember-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--text-muted, #64748b);
+    cursor: pointer;
+    font-weight: 500;
+}
+
+.remember-label input[type="checkbox"] {
+    accent-color: var(--primary, #1e40af);
+    cursor: pointer;
+}
+
+.forgot-link {
+    color: var(--accent, #2563eb);
+    text-decoration: none;
+    font-weight: 600;
+    transition: var(--transition, all 0.25s ease);
+}
+
+.forgot-link:hover {
+    color: var(--primary, #1e40af);
+    text-decoration: underline;
+}
+
+/* Submit Button */
+.teacher-submit-btn {
+    width: 100%;
+    padding: 0.9rem 1.5rem;
+    font-size: 1.05rem;
+    font-weight: 700;
+    border-radius: var(--radius-md, 12px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    background: linear-gradient(135deg, #1e40af, #2563eb);
+    color: #ffffff;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(30, 64, 175, 0.35);
+    transition: var(--transition, all 0.25s ease);
+}
+
+.teacher-submit-btn:hover {
+    background: linear-gradient(135deg, #1d4ed8, #1e40af);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(30, 64, 175, 0.45);
+}
+
+.teacher-submit-btn:active {
+    transform: translateY(0);
+}
+
+.btn-arrow {
+    font-size: 1.25rem;
+    line-height: 1;
+    transition: transform 0.2s ease;
+}
+
+.teacher-submit-btn:hover .btn-arrow {
+    transform: translateX(4px);
+}
+
+/* Quick Roster Box */
+.quick-roster-box {
+    margin-top: 2rem;
+    padding: 1.35rem;
+    background: var(--bg-light, #f8fafc);
+    border: 1px dashed var(--border-color, #e2e8f0);
+    border-radius: var(--radius-lg, 16px);
+}
+
+.roster-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1rem;
+    gap: 0.75rem;
+}
+
+.roster-header-left {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+}
+
+.roster-badge-icon {
+    font-size: 1.35rem;
+    line-height: 1;
+    margin-top: 0.15rem;
+}
+
+.roster-heading {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text-main, #0f172a);
+    margin-bottom: 0.2rem;
+}
+
+.roster-subtext {
+    font-size: 0.8rem;
+    color: var(--text-muted, #64748b);
+    line-height: 1.4;
+    margin: 0;
+}
+
+.faculty-count-pill {
+    font-size: 0.75rem;
+    font-weight: 700;
+    background: var(--card-bg, #ffffff);
+    border: 1px solid var(--border-color, #e2e8f0);
+    padding: 0.2rem 0.65rem;
+    border-radius: 9999px;
+    color: var(--text-muted, #64748b);
+    white-space: nowrap;
+}
+
+/* Faculty Chips Grid */
+.faculty-chips-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.65rem;
+    max-height: 280px;
+    overflow-y: auto;
+    padding-right: 0.25rem;
+}
+
+@media (max-width: 600px) {
+    .faculty-chips-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.faculty-chips-grid::-webkit-scrollbar {
+    width: 6px;
+}
+.faculty-chips-grid::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.04);
+    border-radius: 3px;
+}
+.faculty-chips-grid::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.15);
+    border-radius: 3px;
+}
+
+.faculty-card-chip {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.65rem 0.8rem;
+    background: var(--card-bg, #ffffff);
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: var(--radius-md, 12px);
+    cursor: pointer;
+    transition: var(--transition, all 0.25s ease);
+    position: relative;
+    user-select: none;
+}
+
+.faculty-card-chip:hover {
+    border-color: var(--primary-light, #3b82f6);
+    background: var(--bg-light, #f8fafc);
+    transform: translateY(-1.5px);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+}
+
+.faculty-card-chip.selected {
+    border-color: var(--primary, #1e40af);
+    background: rgba(37, 99, 235, 0.06);
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
+}
+
+.faculty-chip-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #3b82f6, #1e40af);
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 0.85rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.faculty-chip-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.faculty-chip-name {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-main, #0f172a);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.faculty-chip-sub {
+    font-size: 0.725rem;
+    color: var(--text-muted, #64748b);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.3;
+}
+
+.faculty-chip-user {
+    font-size: 0.7rem;
+    font-family: monospace;
+    color: var(--primary, #1e40af);
+    font-weight: 600;
+}
+
+.faculty-chip-check {
+    display: none;
+    font-size: 0.85rem;
+    font-weight: 800;
+    color: #16a34a;
+}
+
+.faculty-card-chip.selected .faculty-chip-check {
+    display: block;
+}
+
+/* Isolation Notice Banner */
+.isolation-notice-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    margin-top: 1.5rem;
+    padding: 0.85rem 1.1rem;
+    border-radius: var(--radius-md, 12px);
+    background: rgba(37, 99, 235, 0.05);
+    border: 1px solid rgba(37, 99, 235, 0.15);
+    font-size: 0.825rem;
+    color: var(--text-muted, #64748b);
+    line-height: 1.45;
+}
+
+.notice-icon {
+    font-size: 1.15rem;
+    line-height: 1;
+    flex-shrink: 0;
+    margin-top: 0.1rem;
+}
+
+/* Footer Alternative Links */
+.teacher-auth-footer {
+    margin-top: 1.75rem;
+    padding-top: 1.35rem;
+    border-top: 1px solid var(--border-color, #e2e8f0);
+    text-align: center;
+    font-size: 0.875rem;
+}
+
+.footer-alt-links {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    color: var(--text-muted, #64748b);
+}
+
+.alt-link {
+    font-weight: 700;
+    text-decoration: none;
+    transition: var(--transition, all 0.25s ease);
+}
+
+
+.alt-link.student-highlight {
+    color: var(--primary, #1e40af);
+}
+.alt-link.student-highlight:hover {
+    text-decoration: underline;
+}
+</style>
+
+<!-- Interactive Faculty Selection & UX Enhancements Script -->
+<script>
+function selectFaculty(username, name, isPwdSet, element) {
+    if (typeof isPwdSet === 'object' && element === undefined) {
+        element = isPwdSet;
+        isPwdSet = true;
+    }
+    var usernameInput = document.getElementById('teacherUsername');
+    var passwordInput = document.getElementById('teacherPassword');
+    
+    if (usernameInput) {
+        usernameInput.value = username;
+        usernameInput.classList.add('field-highlight');
+        setTimeout(function() {
+            usernameInput.classList.remove('field-highlight');
+        }, 600);
+    }
+    
+    // Clear password so teachers enter their individual password manually
+    if (passwordInput) {
+        passwordInput.value = '';
+        passwordInput.focus();
+    }
+
+    // Display verification indicator
+    var pwdHint = document.getElementById('passwordSettedHint');
+    var pwdHintText = document.getElementById('passwordSettedHintText');
+    if (pwdHint) {
+        pwdHint.style.display = 'inline-flex';
+        if (isPwdSet) {
+            pwdHint.style.color = '#10b981';
+            pwdHint.style.borderColor = 'rgba(16, 185, 129, 0.25)';
+            pwdHint.style.background = 'rgba(16, 185, 129, 0.1)';
+            if (pwdHintText) {
+                pwdHintText.innerHTML = '<strong>Password Set</strong> &mdash; Enter individual password issued by Admin for ' + name;
+            }
+        } else {
+            pwdHint.style.color = '#d97706';
+            pwdHint.style.borderColor = 'rgba(217, 119, 6, 0.3)';
+            pwdHint.style.background = 'rgba(217, 119, 6, 0.1)';
+            if (pwdHintText) {
+                pwdHintText.innerHTML = '<strong>Password Pending</strong> &mdash; Contact Admin to configure individual password for ' + name;
+            }
+        }
+    }
+
+    // Toggle active state on chips
+    var allChips = document.querySelectorAll('.js-faculty-chip');
+    allChips.forEach(function(chip) {
+        chip.classList.remove('selected');
+    });
+
+    if (element) {
+        element.classList.add('selected');
+    }
+}
+
+function autofillFaculty(username, password, name, element) {
+    selectFaculty(username, name, true, element);
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    var togglePasswordBtn = document.getElementById('togglePasswordBtn');
+    var passwordInput = document.getElementById('teacherPassword');
+
+    if (togglePasswordBtn && passwordInput) {
+        togglePasswordBtn.addEventListener('click', function() {
+            var currentType = passwordInput.getAttribute('type');
+            if (currentType === 'password') {
+                passwordInput.setAttribute('type', 'text');
+                togglePasswordBtn.textContent = '🔒';
+                togglePasswordBtn.title = 'Hide password';
+            } else {
+                passwordInput.setAttribute('type', 'password');
+                togglePasswordBtn.textContent = '👁️';
+                togglePasswordBtn.title = 'Show password';
+            }
+        });
+    }
+
+    // Clear any browser-saved credentials automatically injected into teacher login fields
+    window.addEventListener('pageshow', function() {
+        var u = document.getElementById('teacherUsername');
+        var p = document.getElementById('teacherPassword');
+        {% if not username %}
+        if (u) u.value = '';
+        if (p) p.value = '';
+        setTimeout(function() { if (u) u.value = ''; if (p) p.value = ''; }, 60);
+        setTimeout(function() { if (u) u.value = ''; if (p) p.value = ''; }, 250);
+        {% endif %}
+    });
+});
+</script>
+{% endblock %}
